@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcard Kosakata Multibahasa</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 20px;
+      background: #f1f5f9; color: #0f172a;
+    }
+    h1 { font-size: 1.3rem; margin: 0 0 12px; text-align: center; }
+    select, button {
+      font-size: 0.92rem; border-radius: 10px; border: none; cursor: pointer;
+    }
+    select {
+      padding: 8px 12px; background: #ffffff; color: #0f172a;
+      border: 1px solid #cbd5e1; margin-bottom: 12px;
+    }
+    .progress { font-size: 0.88rem; color: #64748b; margin-bottom: 14px; }
+    .scene { width: 100%; max-width: 400px; height: 220px; perspective: 1000px; cursor: pointer; }
+    .card {
+      width: 100%; height: 100%; position: relative;
+      transition: transform 0.45s; transform-style: preserve-3d;
+    }
+    .card.is-flipped { transform: rotateY(180deg); }
+    .face {
+      position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+      background: #ffffff; border-radius: 16px; padding: 22px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+    }
+    .back { transform: rotateY(180deg); background: #eff6ff; border: 2px solid #bfdbfe; }
+    .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 8px; }
+    .word { font-size: 1.5rem; font-weight: 700; }
+    .meaning { font-size: 1.15rem; font-weight: 600; color: #1e3a8a; }
+    .hint-box {
+      margin-top: 12px; font-size: 0.88rem; color: #475569;
+      background: #ffffff; padding: 8px 12px; border-radius: 8px;
+      max-width: 400px; width: 100%; text-align: center; display: none;
+    }
+    .hint-box.show { display: block; }
+    .controls { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+    button { padding: 10px 14px; font-weight: 600; background: #2563eb; color: #ffffff; }
+    button.secondary { background: #e2e8f0; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <h1>Flashcard Kosakata Multibahasa</h1>
+
+  <select id="langFilter" onchange="changeLang()">
+    <option value="ALL">Semua Bahasa</option>
+    <option value="Perancis">Bahasa Perancis</option>
+    <option value="Jerman">Bahasa Jerman</option>
+  </select>
+
+  <div class="progress" id="progress">Kad 1 / 1</div>
+
+  <div class="scene" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="label" id="frontLabel">Bahasa</div>
+        <div class="word" id="frontText"></div>
+      </div>
+      <div class="face back">
+        <div class="label">Maksud</div>
+        <div class="meaning" id="backText"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-box" id="hintBox"></div>
+
+  <div class="controls">
+    <button class="secondary" onclick="prevCard()">Sebelumnya</button>
+    <button class="secondary" onclick="toggleHint()">Pembayang</button>
+    <button class="secondary" onclick="shuffleCards()">Acak</button>
+    <button onclick="nextCard()">Seterusnya</button>
+  </div>
+
+  <script>
+    const allCards = [
+      { lang: "Perancis", front: "bonjour", back: "Selamat pagi / halo.", hint: "Sapaan umum pada siang/pagi hari." },
+      { lang: "Perancis", front: "merci", back: "Terima kasih.", hint: "Ucapan penghargaan sopan." },
+      { lang: "Perancis", front: "eau", back: "Air.", hint: "Cairan penting untuk diminum." },
+      { lang: "Jerman", front: "danke", back: "Terima kasih.", hint: "Ungkapan berterima kasih yang paling umum." },
+      { lang: "Jerman", front: "guten Morgen", back: "Selamat pagi.", hint: "Sapaan di waktu pagi." },
+      { lang: "Jerman", front: "Wasser", back: "Air.", hint: "Kata benda untuk air (huruf awal kapital)." }
+    ];
+
+    let deck = [...allCards];
+    let index = 0;
+
+    const langFilter = document.getElementById("langFilter");
+    const cardEl = document.getElementById("card");
+    const frontLabel = document.getElementById("frontLabel");
+    const frontText = document.getElementById("frontText");
+    const backText = document.getElementById("backText");
+    const hintBox = document.getElementById("hintBox");
+    const progressEl = document.getElementById("progress");
+
+    function render() {
+      cardEl.classList.remove("is-flipped");
+      hintBox.classList.remove("show");
+      const item = deck[index];
+      frontLabel.textContent = "Bahasa " + item.lang;
+      frontText.textContent = item.front;
+      backText.textContent = item.back;
+      hintBox.textContent = "Pembayang: " + item.hint;
+      progressEl.textContent = `Kad ${index + 1} / ${deck.length}`;
+    }
+
+    function changeLang() {
+      const val = langFilter.value;
+      deck = val === "ALL" ? [...allCards] : allCards.filter(c => c.lang === val);
+      index = 0;
+      render();
+    }
+
+    function flipCard() { cardEl.classList.toggle("is-flipped"); }
+    function toggleHint() { hintBox.classList.toggle("show"); }
+    function nextCard() { index = (index + 1) % deck.length; render(); }
+    function prevCard() { index = (index - 1 + deck.length) % deck.length; render(); }
+    function shuffleCards() {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      index = 0;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
