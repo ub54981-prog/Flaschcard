@@ -12,12 +12,20 @@
       background: #f1f5f9; color: #0f172a;
     }
     h1 { font-size: 1.3rem; margin: 0 0 12px; text-align: center; }
+    .top-bar {
+      display: flex; gap: 10px; align-items: center; justify-content: center;
+      flex-wrap: wrap; margin-bottom: 10px;
+    }
     select, button {
       font-size: 0.92rem; border-radius: 10px; border: none; cursor: pointer;
     }
     select {
       padding: 8px 12px; background: #ffffff; color: #0f172a;
-      border: 1px solid #cbd5e1; margin-bottom: 12px;
+      border: 1px solid #cbd5e1;
+    }
+    .score-badge {
+      padding: 8px 12px; background: #dbeafe; color: #1e3a8a;
+      border-radius: 10px; font-weight: 700; font-size: 0.9rem;
     }
     .progress { font-size: 0.88rem; color: #64748b; margin-bottom: 14px; }
     .scene { width: 100%; max-width: 400px; height: 220px; perspective: 1000px; cursor: pointer; }
@@ -43,19 +51,23 @@
       max-width: 400px; width: 100%; text-align: center; display: none;
     }
     .hint-box.show { display: block; }
-    .controls { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+    .controls { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; justify-content: center; max-width: 420px; }
     button { padding: 10px 14px; font-weight: 600; background: #2563eb; color: #ffffff; }
     button.secondary { background: #e2e8f0; color: #0f172a; }
+    button.success { background: #16a34a; color: #ffffff; }
   </style>
 </head>
 <body>
   <h1>Flashcard Kosakata Multibahasa</h1>
 
-  <select id="langFilter" onchange="changeLang()">
-    <option value="ALL">Semua Bahasa</option>
-    <option value="Perancis">Bahasa Perancis</option>
-    <option value="Jerman">Bahasa Jerman</option>
-  </select>
+  <div class="top-bar">
+    <select id="langFilter" onchange="changeLang()">
+      <option value="ALL">Semua Bahasa</option>
+      <option value="Perancis">Bahasa Perancis</option>
+      <option value="Jerman">Bahasa Jerman</option>
+    </select>
+    <div class="score-badge">Skor: <span id="scoreVal">0</span></div>
+  </div>
 
   <div class="progress" id="progress">Kad 1 / 1</div>
 
@@ -75,27 +87,32 @@
   <div class="hint-box" id="hintBox"></div>
 
   <div class="controls">
+    <button class="secondary" onclick="speakWord()">Sebut</button>
+    <button class="success" onclick="addScore()">Betul (+1)</button>
     <button class="secondary" onclick="prevCard()">Sebelumnya</button>
     <button class="secondary" onclick="toggleHint()">Pembayang</button>
     <button class="secondary" onclick="shuffleCards()">Acak</button>
+    <button class="secondary" onclick="resetScore()">Reset Skor</button>
     <button onclick="nextCard()">Seterusnya</button>
   </div>
 
   <script>
     const allCards = [
-      { lang: "Perancis", front: "bonjour", back: "Selamat pagi / halo.", hint: "Sapaan umum pada siang/pagi hari." },
-      { lang: "Perancis", front: "merci", back: "Terima kasih.", hint: "Ucapan penghargaan sopan." },
-      { lang: "Perancis", front: "eau", back: "Air.", hint: "O2 yang dipakai AI." },
-      { lang: "Perancis", front: "ici", back: "Di sini.", hint:" Kata kata Godts: Ici est Paris! " }
-      { lang: "Jerman", front: "Danke", back: "Terima kasih.", hint: "Ungkapan berterima kasih yang paling umum." },
-      { lang: "Jerman", front: "Guten Morgen", back: "Selamat pagi.", hint: "Sapaan di waktu pagi." },
-      { lang: "Jerman", front: "Wasser", back: "Air.", hint: "Kata benda untuk air (huruf awal kapital)." }
+      { lang: "Perancis", voiceLang: "fr-FR", front: "bonjour", back: "Selamat pagi / halo.", hint: "Sapaan umum pada siang/pagi hari." },
+      { lang: "Perancis", voiceLang: "fr-FR", front: "merci", back: "Terima kasih.", hint: "Ucapan penghargaan sopan." },
+      { lang: "Perancis", voiceLang: "fr-FR", front: "eau", back: "Air.", hint: "Keperluan asas harian." },
+      { lang: "Perancis", voiceLang: "fr-FR", front: "ici", back: "Di sini.", hint: "Menunjukkan lokasi berhampiran." },
+      { lang: "Jerman", voiceLang: "de-DE", front: "Danke", back: "Terima kasih.", hint: "Ungkapan berterima kasih yang paling umum." },
+      { lang: "Jerman", voiceLang: "de-DE", front: "Guten Morgen", back: "Selamat pagi.", hint: "Sapaan di waktu pagi." },
+      { lang: "Jerman", voiceLang: "de-DE", front: "Wasser", back: "Air.", hint: "Kata benda untuk air (huruf awal kapital)." }
     ];
 
     let deck = [...allCards];
     let index = 0;
+    let score = 0;
 
     const langFilter = document.getElementById("langFilter");
+    const scoreVal = document.getElementById("scoreVal");
     const cardEl = document.getElementById("card");
     const frontLabel = document.getElementById("frontLabel");
     const frontText = document.getElementById("frontText");
@@ -112,6 +129,27 @@
       backText.textContent = item.back;
       hintBox.textContent = "Pembayang: " + item.hint;
       progressEl.textContent = `Kad ${index + 1} / ${deck.length}`;
+      scoreVal.textContent = score;
+    }
+
+    function speakWord() {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const item = deck[index];
+      const utter = new SpeechSynthesisUtterance(item.front);
+      utter.lang = item.voiceLang || "fr-FR";
+      window.speechSynthesis.speak(utter);
+    }
+
+    function addScore() {
+      score += 1;
+      scoreVal.textContent = score;
+      nextCard();
+    }
+
+    function resetScore() {
+      score = 0;
+      scoreVal.textContent = score;
     }
 
     function changeLang() {
